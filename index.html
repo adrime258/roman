@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ROMAN</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2">
+<link rel="manifest" href="manifest.webmanifest?v=2">
+<meta name="apple-mobile-web-app-title" content="ROMAN">
+<meta name="application-name" content="ROMAN">
+<meta name="theme-color" content="#d6e3ea">
+<meta name="claude:search" content="ROMAN is a virtual pet, Tamagotchi style: a small cartoon Roman in a toga who lives on a pastel screen. He walks, thinks, writes Latin quotations, stretches and speaks Latin on his own. Four icon buttons give him affection, food, drink and fun; a dog and a butterfly visit him. Tap him and he gets scared and runs away.">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#3f4a55;--sage:#6f8b6c;--g:76%}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:linear-gradient(#d6e3ea 0,#e4ecee calc(var(--g) - 24%),#e3ebe2 calc(var(--g) - 11%),#d0ddc9 var(--g),#b9ccb1 100%) fixed,#d6e3ea;color:var(--ink);font-family:"Cormorant Garamond",Georgia,serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+header{position:fixed;top:calc(env(safe-area-inset-top,0px) + 18px);left:calc(env(safe-area-inset-left,0px) + 20px);display:flex;align-items:center;gap:5px;font:400 27.5px/1 Marcellus,Georgia,serif;letter-spacing:.24em;pointer-events:none}
+header svg{width:27.5px;height:27.5px;margin-top:-7px;fill:var(--sage)}
+#c,#dog,#fly{position:fixed;left:0;top:0;will-change:transform}
+#c{touch-action:manipulation;outline:none;z-index:2}
+#fly{z-index:1;pointer-events:none}
+#dog{z-index:3;pointer-events:none}
+#c:focus-visible{outline:2px dashed var(--sage);border-radius:40%}
+#b{z-index:4;position:fixed;left:0;top:0;max-width:min(250px,76vw);width:max-content;box-sizing:border-box;padding:6px 14px;background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:18px;font-style:italic;font-weight:600;font-size:17px;line-height:1.25;text-align:center;opacity:0;transition:opacity .6s;pointer-events:none}
+#b.on{opacity:1}
+#b small{display:block;margin-top:3px;font-size:13px;font-weight:500;color:var(--sage)}
+#safe{position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:clamp(12px,4vw,22px)}
+nav button{position:relative;width:56px;height:56px;padding:0;border:0;border-radius:50%;cursor:pointer;color:var(--ink);overflow:hidden;touch-action:manipulation;
+background:linear-gradient(160deg,rgba(255,255,255,.66),rgba(255,255,255,.2) 55%,rgba(255,255,255,.38));
+-webkit-backdrop-filter:blur(14px) saturate(1.7);backdrop-filter:blur(14px) saturate(1.7);
+box-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -5px 10px rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.5),0 6px 18px rgba(63,74,85,.17);
+transition:transform .35s cubic-bezier(.3,1.8,.5,1),box-shadow .35s}
+nav button::after{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle at var(--x,50%) var(--y,30%),rgba(255,255,255,.95),rgba(255,255,255,0) 62%);opacity:0;transition:opacity .4s}
+nav button:hover::after{opacity:.45}
+nav button:active{transform:scale(1.14,.88)}
+nav button:active::after{opacity:1;transition:none}
+nav button.morph{animation:morph .7s cubic-bezier(.3,.7,.4,1)}
+nav button.busy{box-shadow:inset 0 1px 1px #fff,inset 0 0 0 1.5px var(--sage),0 6px 18px rgba(63,74,85,.17)}
+nav button:focus-visible{outline:2px solid var(--sage);outline-offset:3px}
+nav svg{position:relative;width:27px;height:27px;margin-top:2px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@keyframes morph{0%{border-radius:50%;transform:scale(1.15,.86)}30%{border-radius:42% 58% 55% 45%/55% 45% 55% 45%;transform:scale(.9,1.12)}55%{border-radius:56% 44% 43% 57%/45% 57% 43% 55%;transform:scale(1.06,.95)}78%{border-radius:47% 53% 52% 48%;transform:scale(.98,1.02)}100%{border-radius:50%;transform:none}}
+@media (prefers-reduced-motion:reduce){nav button{transition:none}nav button.morph{animation:none}}
+</style>
+</head>
+<body>
+<header aria-label="ROMAN">ROMAN
+<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 18Q8 12 13 5" fill="none" stroke="#6f8b6c" stroke-width="1.2" stroke-linecap="round"/><path d="M13 5Q13 1 18 1Q18 6 13 5M9 11Q4 10 4 5Q9 6 9 11M9 11Q11 8 16 9Q13 14 9 11"/></svg>
+</header>
+<canvas id="fly" width="80" height="80" aria-hidden="true"></canvas>
+<canvas id="c" width="400" height="400" tabindex="0" role="button" aria-label="El romano. Tócalo"></canvas>
+<canvas id="dog" width="200" height="200" aria-hidden="true"></canvas>
+<div id="b" aria-live="polite"></div>
+<div id="safe"></div>
+<nav aria-label="Interacciones">
+<button data-cat="affection" aria-label="Cariño" title="Cariño"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20C7 16.6 3.5 13.3 3.5 9.3A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 8.5 1.7c0 4-3.500 7.3-8.500 10.700Z"/></svg></button>
+<button data-cat="food" aria-label="Comida" title="Comida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.200c-1.4-1-3.1-1.500-4.6-.9C4.900 8.300 4 11.200 4.800 14.200c.9 3.300 2.900 6.1 4.900 6.1.9 0 1.500-.5 2.300-.5s1.400.5 2.3.5c2 0 4-2.800 4.900-6.100.8-3-.100-5.900-2.600-6.900-1.5-.6-3.200-.1-4.600.9ZM12 8c0-2 .6-3.4 2-4.3"/></svg></button>
+<button data-cat="drink" aria-label="Bebida" title="Bebida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v4.500C7.800 8.700 6.800 10.600 7 12.800c.300 3.100 2.500 5.900 3.800 8.2h2.400c1.300-2.3 3.500-5.100 3.800-8.2.2-2.200-.8-4.100-3-5.3V3M10 5C7.4 4.800 5.800 6 5.800 7.800c0 1.200.6 2.100 1.7 2.700M14 5c2.600-.2 4.2 1 4.2 2.800 0 1.200-.6 2.100-1.7 2.700M9.500 21h5"/></svg></button>
+<button data-cat="fun" aria-label="Diversión" title="Diversión"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.500 2.500 5.3 5.800.7-4.300 4 1.100 5.700L12 16.400l-5.100 2.800L8 13.500l-4.3-4 5.8-.7Z"/></svg></button>
+</nav>
+<script>
+'use strict';
+const rnd=(a,b)=>a+Math.random()*(b-a), pick=v=>v[Math.floor(Math.random()*v.length)];
+const bags=new Map(),recent=[];
+function draw1(list){
+  if(!list)return null;
+  for(let i=0;i<8;i++){
+    let b=bags.get(list);if(!b||!b.length)bags.set(list,b=[...list].sort(()=>Math.random()-.5));
+    const v=b.pop();if(!recent.includes(v)){recent.push(v);if(recent.length>7)recent.shift();return v}
+  }
+  return pick(list);
+}
+const SAY={
+  hello:['Salve!','Salve, amice!','Ave!','Quid agis?','Quid novi?','Ecce me!'],
+  think:['Quid faciam?','Quid hoc est?','Nescio.','Mirum est!','Cogito…','Hoc intellegere non possum.','Quid sibi vult?'],
+  scratch:['Caput mihi prurit.','Nescio.','Quid faciam?','Ubi est stilus meus?'],
+  viewer:['Salve!','Adsum.','Quid spectas?','Quid agis?','Hodie bene est.'],
+  walk:['Age, pergamus!','Ambulare iuvat.','Caelum serenum est.'],
+  sit:['Hic sedebo.','Paulisper sedeo.','Quam commodum!'],
+  rest:['Fatigatus sum.','Dormire volo.','Somnus me opprimit.','Nunc quiescam.'],
+  stretch:['O me fessum!','Iam melius est.','Age, pergamus!'],
+  love:['Gratias tibi!','Salve, carissime!','Mihi carus es.'],
+  proud:['Ecce me!','Quantus vir sum!','Optime!'],
+  shrug:['Nescio.','Quis scit?','Fortasse.'],
+  joy:['Quam laetus sum!','Euge!','Io!'],
+  look:['Quid est hoc?','Ecce!','Quis ibi est?'],
+  tunic:['Toga mea componenda est.','Sic melius est.'],
+  speech:['Quirites, audite!','Audite me!','Favete linguis!'],
+  oath:['Iuro!','Per Iovem iuro!','Ita me di ament!'],
+  sad:['O me miserum!','Eheu!','Heu, quam tristis sum!'],
+  angry:['Iratus sum!','Hoc non feram!','Apage!'],
+  sneeze:['Sternuo!','Salvere me iubete!'],
+  hiccup:['Iterum singultus!','Aquam, quaeso!'],
+  scare:['Eheu!','Mehercule!','Di immortales!','O me miserum!'],
+  wind:['Quantus ventus!','Ventus vehemens est!'],
+  trip:['Eheu, lapis!','Cavendum est!','Nihil est, valeo.'],
+  balance:['Spectate!','Non cadam!','Difficile est.'],
+  tired:['Valde sudo.','Satis est.','Mens sana in corpore sano.'],
+  dance:['Saltemus!','Io!','Saltare iuvat.'],
+  write:['Scribere volo.','Nunc scribo.'],
+  read:['Nunc lego.','Optimus liber!','Mirum est!'],
+  lamp:['Lucernam accendo.','Nunc lux est.'],
+  incense:['Tus deis offero.','Di faveant!'],
+  mirror:['Quam pulcher sum!','Capilli compositi sunt.'],
+  hot:['Quam calidum est!','Aestus magnus est.'],
+  coins:['Unus, duo, tres…','Denarios numero.','Pecunia non olet.'],
+  jar:['Amphora gravis est.','Quid in amphora est?'],
+  cheese:['Caseus optimus!','Esurio.'],
+  grapes:['Uvae dulces sunt!','Quam bonum!'],
+  food:['Hoc mihi placet.','Quam bonum!','Olivae bonae sunt!'],
+  drink:['Sitio.','Prosit!','Quam iucundum!'],
+  gift:['Hoc tibi do.','Munus accipe!'],
+  flowers:['Flores pulchri!','Quam suave olent!'],
+  play:['Ludamus!','Iterum!','Alea iacta est.'],
+  butterfly:['Ecce papilio!','Mane, papilio!'],
+  theatre:['Plaudite!','Histrio sum.'],
+  morra:['Quot digiti?','Micemus!'],
+  music:['Audite sonum!','Tympanum pulso.'],
+  dog:['Canis bonus!','Veni huc!','Quam mitis es!'],
+  back:['Tutumne est?','Iam redeo.','Nemo adest?']
+};
+/* [cita, autor y lugar] */
+const QUOTES=[
+  ['Carpe diem.','Horacio, Odas I, 11'],
+  ['Auream quisquis mediocritatem diligit.','Horacio, Odas II, 10'],
+  ['O tempora, o mores!','Cicerón, Catilinarias I, 2'],
+  ['Omnia vincit Amor.','Virgilio, Bucólicas X, 69'],
+  ['Arma virumque cano.','Virgilio, Eneida I, 1'],
+  ['Veni, vidi, vici.','César, según Plutarco y Suetonio'],
+  ['Gallia est omnis divisa in partes tres.','César, Guerra de las Galias I, 1'],
+  ['Odi et amo.','Catulo, 85'],
+  ['Vivamus, mea Lesbia, atque amemus.','Catulo, 5'],
+  ['Omnia mutantur, nihil interit.','Ovidio, Metamorfosis XV, 165'],
+  ['Non est ad astra mollis e terris via.','Séneca, Hércules furioso 437'],
+  ['Hominem pagina nostra sapit.','Marcial, Epigramas X, 4'],
+  ['Lupus est homo homini, non homo, quom qualis sit non novit.','Plauto, Asinaria 495'],
+  ['Dum spiro, spero.','Lema latino tradicional']
+];
+const cv=document.getElementById('c'),g=cv.getContext('2d'),bub=document.getElementById('b');
+const dv=document.getElementById('dog'),dg=dv.getContext('2d'),fv=document.getElementById('fly'),fg=fv.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let A={},MAN,W,H,C,CW,CH,ground,K,floor,clock=0;
+function size(v,x,w,h){v.width=Math.round(w*K);v.height=Math.round(h*K);v.style.width=w+'px';v.style.height=h+'px';x.setTransform(K,0,0,K,0,0);x.imageSmoothingQuality='high'}
+function resize(){
+  W=innerWidth;H=innerHeight;C=Math.min(H*.42,W*.6,333);CW=C*1.26;CH=C*1.32;floor=CH-C*.07;
+  /* el suelo deja siempre sitio para los botones: no le tapan los pies */
+  const sab=parseFloat(getComputedStyle(document.getElementById('safe')).paddingBottom)||0;
+  ground=Math.round(Math.min(H*.76,H-sab-100));
+  K=Math.min(devicePixelRatio||1,3);size(cv,g,CW,CH);size(dv,dg,C*.55,C*.45);size(fv,fg,C*.16,C*.16);
+  document.documentElement.style.setProperty('--g',ground+'px');
+}
+addEventListener('resize',resize);resize();
+
+/* ---------- Biblioteca: se declara en assets/manifest.json y las hojas se cargan al usarlas ---------- */
+const image=src=>new Promise(ok=>{const i=new Image();i.onload=()=>(i.decode?i.decode():Promise.resolve()).then(()=>ok(i),()=>ok(i));i.onerror=()=>ok(null);i.src=src});
+const PIN=['idle','walking','strut','running','turning','fright'],lru=[];
+let CACHE=15;
+function has(n){return n in A&&!A[n].broken}
+function drop(a){a.img=null;if(a.tween)a.tween.img=null}
+function touch(n){const i=lru.indexOf(n);if(i>=0)lru.splice(i,1);lru.push(n)}
+function inUse(n){return PIN.includes(n)||R.step?.a===n||R.cur?.a===n||R.prev?.a===n||R.tw.some(f=>f.a===n)||R.queue.some(s=>s.a===n)}
+function sheet(n){
+  if(!has(n))return Promise.resolve(false);
+  const a=A[n];touch(n);
+  if(a.img)return Promise.resolve(true);
+  return a.loading||=Promise.all([image(a.file),a.tween&&image(a.tween.file)]).then(([i,t])=>{
+    a.loading=null;
+    if(a.tween)a.tween.img=t;
+    if(!i){a.broken=true;console.warn('Animación no disponible:',n);return false}
+    a.img=i;
+    for(let k=0;lru.length>CACHE&&k<lru.length;)inUse(lru[k])?k++:(drop(A[lru[k]]),lru.splice(k,1));
+    return true});
+}
+async function load(){
+  MAN=await (await fetch('assets/manifest.json')).json();
+  A=MAN.animations;
+  await Promise.all(PIN.map(sheet));
+  for(const d of [...Object.values(MAN.dog.animations),MAN.butterfly]){image(d.file).then(i=>d.img=i);if(d.tween)image(d.tween.file).then(i=>d.tween.img=i)}
+}
+
+/* ---------- Pasos ---------- */
+const R={x:-999,dir:1,dist:0,step:null,queue:[],cur:null,prev:null,tw:[],tt:0,pop:1,pending:false,request:null,busy:0};
+const off=s=>s<0?-C*.8:W+C*.8;
+const inside=x=>x>0&&x<W;
+const clampX=x=>Math.max(Math.min(C*.5,W/2),Math.min(Math.max(W-C*.5,W/2),x));
+const spot=()=>clampX(Math.random()<.7?W*rnd(.38,.62):W*rnd(.18,.82));
+const play=(a,o={})=>({k:'play',a,...o});
+const idle=(d=rnd(1,2.5),o={})=>play('idle',{frames:d>3?null:[[0,d]],holdT:d,...o});
+const go=(to,o={})=>({k:'go',a:'walking',to,v:.3,stride:.75,...o});
+const run=(to,v=1.6,o={})=>go(to,{a:'running',v,stride:1.1,...o});
+const hidden=d=>({k:'hide',a:'idle',d});
+const place=x=>({k:'place',x});
+const call=fn=>({k:'call',fn});
+const phrase=(key,p)=>Math.random()<p?draw1(SAY[key]):null;
+const enter=(side=pick([-1,1]))=>[place(off(side)),go(spot()),idle(.6),
+  Math.random()<.6?play('greeting',{say:draw1(SAY.hello)}):idle()];
+
+/* Convierte el nombre de una animación en sus pasos. user = pedida con un botón. */
+function stepsFor(name,user){
+  const m=A[name],say=phrase(m.say,user?.9:.6);
+  if(name==='pet')return petSteps();
+  const near=clampX(R.x),pre=!inside(R.x)?enter().slice(0,2):Math.abs(near-R.x)>2?[go(near)]:[];
+  if(m.travel){
+    const to=R.x<W/2?W*rnd(.68,.82):W*rnd(.18,.32);
+    if(name==='chase')B.on=false;
+    const way=x=>go(clampX(x),{a:name,v:m.speed||.3,stride:m.stride||.75,say});
+    /* los juegos rápidos van y vuelven, para que se vean enteros */
+    return[...pre,way(to),...(m.speed>.4?[way(W-to)]:[]),idle(.6)];
+  }
+  if(name==='sit')pre.push(go(spot()),idle(.3));
+  const holdT=!m.hold?undefined:user?rnd(m.hold[0],m.hold[0]+(m.hold[1]-m.hold[0])*.4):name==='sit'?rnd(45,110):rnd(m.hold[0],m.hold[1])*1.5;
+  return[...pre,play(name,{say,holdT,force:user}),idle(.6)];
+}
+
+/* ---------- Autonomía ---------- */
+/* Ritmo: tras cada actividad hay calma. Las actividades se eligen por grupos, con pesos, y según lo
+   que acaba de hacer. Lo cómico y los juegos son raros y tienen un descanso mínimo entre ellos. */
+const GROUPS={
+  sit:['sit'], study:['reading','writing','tablet'],
+  look:['peek','pickup','thinking','shrug','scratching'],
+  chore:['lamp','incense','sandal','mirror','mirror_long','fan','laurel','coins','coin','tunic','yawning','stretching'],
+  snack:['cheese','grapes','olive','drink','amphora','amphora_hold'],
+  gesture:['greeting','wink','bow','proud','oratory','oath','applause','gift','flowers'],
+  play:['hoop','dance','mask','morra','dice','astragali','astragali_toss','top','ball','ball_low','drum','figurine','balance','balance_leg','exercise','weights'],
+  comic:['laugh','cry','angry','sneeze','hiccup','fright','wind','trip','fall','reactions']
+};
+const WEIGHT={still:24,stroll:36,sit:14,study:10,look:9,chore:7,snack:4,gesture:3,play:4,comic:2,leave:1};
+const SPECIALS=['play','comic','gesture'];
+const quiet=(a,b)=>idle(rnd(a,b),{say:phrase('viewer',.12)});
+/* un paseo va a un sitio claramente distinto: hacia el lado con más hueco casi siempre */
+const stroll=(from=R.x)=>{const side=Math.random()<.75?(from<W/2?1:-1):(from<W/2?-1:1);
+  const to=clampX(from+side*C*rnd(.6,1.5));return Math.abs(to-from)<C*.25?clampX(from-side*C*rnd(.6,1.2)):to};
+const walkCalm=to=>has('strut')&&Math.random()<.7?go(to,{a:'strut',v:.21,stride:.55,say:phrase('walk',.15)}):go(to,{v:.36,stride:.66,say:phrase('walk',.15)});
+const ACT={
+  still:()=>[quiet(9,24)],
+  stroll:()=>{const out=[];let x=R.x;for(let n=pick([1,2,2,3]);n>0;n--){x=stroll(x);out.push(walkCalm(x),quiet(3,9))}return out},
+  leave:()=>{const d=pick([-1,1]);return[go(off(d),{v:.4,stride:.66}),hidden(rnd(5,12)),...enter(),quiet(5,10)]}
+};
+const history=[];let lastGroup='still',lastSpecial=-60,plan='';
+function choose(){
+  const after={sit:['still','look'],play:['still','sit'],comic:['still'],study:['still','stroll'],stroll:['still','look','sit'],leave:['still']}[lastGroup];
+  let group=plan;plan='';
+  if(!group){
+    const list=Object.entries(WEIGHT).filter(([k])=>{
+      if(SPECIALS.includes(k)&&(clock-lastSpecial<90||clock<40))return false;
+      return k==='still'||k!==lastGroup});
+    const w=([k,v])=>after?.includes(k)?v*2.2:v;
+    let n=Math.random()*list.reduce((t,x)=>t+w(x),0);
+    group=(list.find(x=>(n-=w(x))<=0)||list[0])[0];
+  }
+  if(dogHere()&&!D.petted&&Math.random()<.18){lastGroup='gesture';D.petted=true;return[quiet(1,3),...petSteps(),quiet(5,10)]}
+  lastGroup=group;
+  if(SPECIALS.includes(group))lastSpecial=clock;
+  let steps;
+  if(ACT[group])steps=ACT[group]();
+  else{
+    const all=GROUPS[group].filter(has),fresh=all.filter(n=>!history.includes(n)),name=pick(fresh.length?fresh:all);
+    if(!name)return[quiet(6,12)];
+    history.push(name);if(history.length>18)history.shift();
+    /* tras el ejercicio, sentarse; antes de descansar, a veces un bostezo */
+    if(name==='exercise'||name==='weights')plan='sit';
+    steps=[quiet(2,5),...stepsFor(name),group==='comic'?quiet(4,8):quiet(6,14)];
+  }
+  for(const x of steps)if(x.a&&x.a!=='idle')sheet(x.a);
+  return steps;
+}
+
+/* ---------- Motor ---------- */
+/* fotogramas intermedios de la pareja i→j de una animación (al revés si hace falta) */
+function between(a,i,j){
+  const tw=A[a].tween;if(!tw?.img)return null;
+  const key=typeof j==='string'?j:Math.min(i,j)+'-'+Math.max(i,j),ids=tw.map[key];
+  if(!ids)return null;
+  const ts=tw.map[key+'@'],list=ids.map((id,n)=>({a,i:id,tween:true,t:ts[n]}));
+  return typeof j!=='string'&&j<i?list.reverse().map(f=>({...f,t:1-f.t})):list;
+}
+function show(a,i,flip,dur=1){
+  const c=R.cur;
+  if(c&&c.a===a&&c.i===i&&c.flip===flip)return;
+  let path=[];
+  if(c&&c.flip===flip){
+    if(c.a===a)path=between(a,c.i,i)||[];
+    else{
+      /* puentes entre actividades pasando por la postura de reposo */
+      const out=c.a==='idle'?(c.i&&between('idle',c.i,0)):c.i===A[c.a].last&&between(c.a,0,'out');
+      const into=a==='idle'?(i&&between('idle',0,i)):i===A[a].intro[0][0]&&between(a,0,'in');
+      path=[...(out||[]).map(f=>({...f,t:f.t/2})),...(into||[]).map(f=>({...f,t:out?.length?.5+f.t/2:f.t}))];
+    }
+  }
+  const soft=!path.length&&c&&c.a===a&&c.flip===flip&&A[a].soft?.includes(Math.min(c.i,i)+'-'+Math.max(c.i,i));
+  R.prev=c;R.cur={a,i,flip};
+  R.tw=path.map(f=>({...f,flip}));R.tt=0;R.td=Math.min(c&&c.a!==a?.34:.26,dur*.75);
+  /* sin intermedios: corte limpio con un pequeño rebote. Nunca se funden dos dibujos:
+     un fundido puede enseñar dos manos o dos objetos a la vez. */
+  if(c&&!soft&&!path.length&&!calm&&(dur>.3||c.a!==a))R.pop=0;
+}
+function next(){
+  const old=R.step;R.step=null;old?.end?.();
+  for(let guard=0;guard<40;guard++){
+    if(!R.queue.length){
+      if(R.request){const q=R.request;R.request=null;R.queue=stepsFor(q.name,true).map(s=>({...s,user:q.cat}));history.push(q.name)}
+      else R.queue=choose();
+    }
+    const s=R.queue.shift();
+    if(!s)continue;
+    if(s.k==='place'){R.x=s.x;continue}
+    if(s.k==='call'){s.fn();continue}
+    if(s.k==='play'||s.k==='go'){
+      if(!has(s.a))continue;
+      if(!A[s.a].img){
+        sheet(s.a);s.waited=(s.waited||0)+1;
+        if(s.waited>40)continue;
+        R.queue.unshift(s);return begin(idle(.2,{user:s.user}));
+      }
+      touch(s.a);
+    }
+    if(s.k==='go'){
+      const dir=s.to<R.x?-1:1;
+      if(Math.abs(s.to-R.x)<2)continue;
+      if(dir!==R.dir&&!s.turned&&!s.scared&&s.a!=='strut'&&A.turning.img&&inside(R.x)){
+        R.queue.unshift({...s,turned:true});R.dir=dir;
+        return begin(play('turning',{user:s.user,frames:(dir>0?[3,2,1,0]:[3,4,5,6,7]).map(i=>[i,.12])}));
+      }
+      R.dir=dir;
+    }
+    return begin(s);
+  }
+  begin(idle());
+}
+function begin(s){
+  R.step=s;s.t=0;R.dist=0;
+  if(s.k==='play'){
+    const m=A[s.a];m.last=(m.outro.length?m.outro:m.intro).at(-1)[0];
+    s.seq=s.frames||m.intro;s.slow=s.a==='idle'&&!s.frames?1.9:1;s.n=0;s.ft=0;s.held=0;s.hold=s.holdT??(m.hold?rnd(...m.hold):0);
+    if(m.quote&&!s.frames)s.quote=draw1(QUOTES);
+  }
+  bubble(s);
+}
+/* al terminar una tanda: otra variación del bucle mientras dure la permanencia; luego la salida */
+function refill(s){
+  const m=A[s.a];s.n=0;
+  if(!s.frames&&m.loop.length&&!s.wrap&&s.held<s.hold){
+    let v=pick(m.loop);if(v===s.last)v=pick(m.loop);
+    s.last=s.seq=v;s.held+=v.reduce((t,f)=>t+f[1],0)*(s.slow||1);return true;
+  }
+  if(!s.frames&&!s.out&&m.outro.length){s.out=true;s.seq=m.outro;return true}
+  return false;
+}
+let shown='',until=0,lastSaid=-20;
+function bubble(s){
+  if(!s.say){if(s.scared)until=Math.min(until,clock+.6);return}
+  if(s.scared||s.force||clock-lastSaid>16){bub.textContent=shown=s.say;until=lastSaid=clock+3}
+}
+function typing(q,t){
+  const n=Math.max(0,Math.floor((t-.3)*13)),done=n>=q[0].length,key=done?'fin':q[0].slice(0,n);
+  if(key===shown)return;
+  shown=key;bub.textContent=done?q[0]:(key||'…');
+  if(done){const c=document.createElement('small');c.textContent=q[1];bub.append(c)}
+}
+/* Deja lo que hacía: termina con su salida natural y descarta lo que venía detrás. */
+function wrapUp(){
+  R.queue=[];releaseDog();B.gone=false;
+  const s=R.step;if(!s)return;
+  s.wrap=true;delete s.quote;
+  if(s.k==='hide'||s.k==='wait'||s.k==='watch'||s.k==='follow'||(s.k==='go'&&!s.scared)||(s.k==='play'&&s.a==='idle'))next();
+}
+function flee(){
+  const side=R.x<W/2?-1:1;
+  R.pending=false;R.request=null;R.queue=[];releaseDog();B.gone=false;
+  R.dir=side;
+  R.queue=[play('fright',{frames:[[1,.3],[2,.55]],say:draw1(SAY.scare),hop:true,scared:true}),
+    run(off(side),1.8,{scared:true}),hidden(rnd(5,9)),place(off(side)),
+    go(clampX(side<0?W*.22:W*.78),{v:.18}),play('thinking',{say:draw1(SAY.back),holdT:2}),idle()];
+  sheet('thinking');next();navigator.vibrate?.(40);
+}
+function scare(){
+  const s=R.step;
+  if(!s||s.k==='hide'||s.scared||R.x<-C*.2||R.x>W+C*.2)return;
+  if(s.k!=='play'||A[s.a].interruptible!==false)flee();else{R.pending=true;s.wrap=true}
+}
+
+/* ---------- Botones ---------- */
+const buttons=[...document.querySelectorAll('nav button')],lastBy={};
+let asking=null;
+async function request(cat){
+  if(!MAN||asking===cat||R.request?.cat===cat)return;
+  if(cat==='dog'){
+    asking=cat;const ok=await sheet('pet');if(asking!==cat)return;asking=null;
+    if(!ok||R.step?.user===cat)return;
+    R.pending=false;R.request={cat,name:'pet'};wrapUp();return;
+  }
+  if(R.step?.user===cat&&R.step.a!=='idle'&&R.step.t<1.5)return;
+  let list=Object.keys(A).filter(n=>has(n)&&n!=='pet'&&A[n].categories.includes(cat));
+  const recent=lastBy[cat]||=[];
+  list=list.filter(n=>!recent.includes(n));
+  let name=pick(list);
+  if(cat==='affection'&&dogHere()&&recent[recent.length-1]!=='pet'&&Math.random()<.65)name='pet';
+  if(!name)return;
+  asking=cat;
+  const ok=await sheet(name);
+  if(asking!==cat)return;
+  asking=null;
+  if(!ok)return;
+  recent.push(name);
+  const total=Object.keys(A).filter(n=>A[n].categories.includes(cat)).length;
+  while(recent.length>Math.max(1,Math.min(4,total-1)))recent.shift();
+  if(R.step?.scared){R.queue=[];R.request={cat,name};return}
+  R.pending=false;R.request={cat,name};wrapUp();
+}
+for(const b of buttons){
+  b.addEventListener('pointerdown',e=>{const r=b.getBoundingClientRect();b.style.setProperty('--x',(e.clientX-r.left)+'px');b.style.setProperty('--y',(e.clientY-r.top)+'px')});
+  b.addEventListener('click',()=>{b.classList.remove('morph');void b.offsetWidth;b.classList.add('morph');navigator.vibrate?.(12);request(b.dataset.cat)});
+}
+
+/* ---------- Perro: personaje independiente ---------- */
+const D={on:false,x:0,dir:1,a:'walk',t:0,plan:[],next:rnd(25,45),busy:false,hide:false,arrived:false,petted:false};
+function dogHere(){return D.on&&!D.busy&&inside(D.x)&&has('pet')}
+function spawnDog(){
+  const side=!inside(R.x)?pick([-1,1]):R.x<W/2?1:-1;
+  const base=inside(R.x)?R.x:W/2,at=()=>Math.max(C*.2,Math.min(W-C*.2,base+side*C*rnd(.55,1)));
+  Object.assign(D,{on:true,x:off(side),t:0,busy:false,hide:false,petted:false,greeted:false,side});
+  D.plan=[{to:at()},{a:'stand',d:rnd(1,2)}];
+  for(let i=Math.floor(rnd(3,7));i>0;i--){
+    const a=pick(['sit','sit','sniff','sniff','stand','alert','play','shake']);
+    D.plan.push({a,d:{sit:rnd(4,9),sniff:rnd(2,4),stand:rnd(2,4),alert:rnd(1.4,2.8),play:rnd(2,3.6),shake:1}[a]});
+    if(Math.random()<.3)D.plan.push({to:at()});
+  }
+  D.plan.push({to:off(side),leave:true});
+  for(const p of D.plan)if(p.d)p.d*=1.5;
+}
+function petSteps(){
+  if(!D.on||!A.pet)return[idle()];
+  const sd=MAN.dog.startDx,from=inside(R.x)?R.x:W/2,dx=Math.max(C*.15,Math.min(W-C*.15,D.x));
+  let side=dx>=from?1:-1;
+  /* sitio para agacharse: a la distancia justa del perro y sin salirse de la pantalla */
+  const lo=s=>s>0?Math.max(C*.25,0):C*.62,hi=s=>s>0?W-C*.62:W-C*.25;
+  let x=dx-side*C*sd;
+  if(x<lo(side)||x>hi(side)){
+    const other=dx+side*C*sd;
+    if(other>=lo(-side)&&other<=hi(-side)){side=-side;x=other}else x=Math.max(lo(side),Math.min(hi(side),x));
+  }
+  sheet('pet');D.petted=true;
+  const pre=!inside(R.x)?[place(off(-side))]:[];
+  return[call(()=>{D.busy=true;D.arrived=false;D.target=x+side*C*sd;D.waitFor=true}),
+    ...pre,go(x,{v:.45,stride:.66}),
+    {k:'wait',a:'idle',ready:()=>D.arrived},
+    play('pet',{flip:side<0,say:draw1(SAY.dog),force:true,holdT:rnd(6,11),
+      begin:()=>{D.hide=true},
+      end:()=>{D.hide=false;D.busy=false;D.x=R.x+side*C*MAN.dog.endDx;D.side=side;D.t=0;
+        D.plan=[{to:R.x+side*C*.52},{a:'sit',d:rnd(5,12)},{to:off(side),leave:true}]}}),
+    idle(2.5)];
+}
+function releaseDog(){
+  if(D.busy&&!D.hide){D.busy=false;D.plan=[{a:'stand',d:1},{to:off(D.x<R.x?-1:1),leave:true}]}
+}
+function dogUpdate(dt){
+  if(!D.on){if(clock>D.next&&MAN.dog.animations.walk.img)spawnDog();return}
+  D.t+=dt;
+  const walkTo=to=>{const d=Math.min(Math.abs(to-D.x),C*.36*dt);if(Math.abs(to-D.x)>1){D.dir=to<D.x?-1:1;D.x+=d*Math.sign(to-D.x)}D.a='walk';return Math.abs(to-D.x)<=1};
+  if(D.busy){
+    if(walkTo(D.target)){D.arrived=true;D.a=R.step?.k==='go'?'alert':'stand';D.dir=D.x>R.x?-1:1}
+    return;
+  }
+  if(R.step?.a==='sit'&&!R.step.user&&!D.greeted&&inside(D.x)&&Math.abs(D.x-R.x)<C*.8){
+    D.greeted=true;
+    if(Math.random()<.5){R.queue=[...petSteps(),quiet(5,10)];R.step.wrap=true}
+  }
+  const p=D.plan[0];
+  if(!p){D.on=false;D.next=clock+rnd(60,150);return}
+  if(p.to!==undefined){
+    /* ROMAN se queda mirando un momento cómo se va */
+    if(p.leave&&!p.seen){p.seen=true;if(R.step?.a==='idle'&&!R.step.user&&inside(R.x)&&Math.random()<.7){R.queue=[{k:'watch',a:'turning',what:D,max:3},quiet(4,8)];next()}}
+    if(walkTo(p.to)){D.plan.shift();D.t=0;if(p.leave){D.on=false;D.next=clock+rnd(60,150)}}
+    return;
+  }
+  D.a=p.a;D.dir=D.x>R.x?-1:1;
+  if((p.d-=dt)<=0){D.plan.shift();D.t=0}
+}
+function dogDraw(){
+  const vis=D.on&&!D.hide;dv.style.visibility=vis?'visible':'hidden';
+  if(!vis)return;
+  const a=MAN.dog.animations[D.a],k=C*MAN.dog.height/a.ref,[w,h]=a.cell,[ax,ay]=a.anchor,bw=C*.55,bh=C*.45,by=bh-C*.04;
+  const i=a.loop===false?Math.min(a.frames-1,Math.floor(D.t/a.d)):Math.floor(D.t/a.d)%a.frames;
+  dg.clearRect(0,0,bw,bh);dg.save();dg.translate(bw/2,by);if(D.dir<0)dg.scale(-1,1);
+  let src=a,n=i;
+  const f=(D.t/a.d)%1,key=i+'-'+(i+1)%a.frames,ids=a.tween?.img&&a.tween.map[key];
+  if(ids&&f>.45){src=a.tween;n=ids[Math.min(ids.length-1,Math.floor((f-.45)/.55*ids.length))]}
+  if(src.img)dg.drawImage(src.img,n%src.cols*w,Math.floor(n/src.cols)*h,w,h,-ax*k,-ay*k,w*k,h*k);
+  dg.restore();
+  dv.style.transform=`translate(${D.x-bw/2}px,${ground-by+2}px)`;
+}
+
+/* ---------- Mariposa ---------- */
+const B={on:false,x:0,y:0,v:0,t:0,h:.9,next:rnd(12,24),noticed:false};
+function spawnButterfly(){
+  const side=pick([-1,1]);
+  Object.assign(B,{on:true,t:0,x:side<0?-30:W+30,v:-side*C*rnd(.13,.22),h:rnd(.72,1.05),noticed:false,at:clock});
+}
+function flyUpdate(dt){
+  if(!B.on){if(clock>B.next&&MAN.butterfly.img&&R.step?.a!=='chase'&&!B.gone){spawnButterfly()}return}
+  B.t+=dt;B.dart=Math.max(0,(B.dart||0)-dt*1.6);
+  B.x+=(B.v*(1+B.dart*2.2)+Math.sin(B.t*1.3)*C*.09)*dt;
+  B.h+=((B.goal||B.h)-B.h)*Math.min(1,dt*.8);
+  B.y=ground-C*(B.h+Math.sin(B.t*1.9)*.08+Math.sin(B.t*.6)*.13+B.dart*.12);
+  /* mientras juegan, revolotea sin salirse */
+  if(clock<B.stay&&((B.x<C*.3&&B.v<0)||(B.x>W-C*.3&&B.v>0)))B.v=-B.v;
+  if(B.x<-60||B.x>W+60){B.on=false;B.next=clock+rnd(45,110);return}
+  const s=R.step;
+  if(!B.noticed&&!s?.user&&!R.request&&!D.busy&&inside(R.x)&&Math.abs(B.x-R.x)<C*1.1){
+    B.noticed=true;
+    if(s?.a==='idle'){
+      R.queue=[{k:'watch',a:'turning',say:phrase('butterfly',.5),what:B,max:7},quiet(3,7)];next();
+    }else if((s?.a==='reading'||s?.a==='sit')&&Math.random()<.35){
+      /* deja lo que hace y levanta la vista */
+      R.queue=[{k:'watch',a:'turning',say:phrase('butterfly',.5),what:B,max:6},quiet(3,7)];s.wrap=true;
+    }
+  }
+}
+function farewell(){
+  const a=pick(['shrug','greeting','wink']);sheet(a);
+  return[{k:'watch',a:'turning',what:B,max:3},play(a,{say:'Vale, papilio!',force:true}),quiet(5,10)];
+}
+/* toque en la mariposa: ella se escabulle y ROMAN intenta alcanzarla */
+function tapButterfly(){
+  if(!B.on||R.step?.scared||R.request||R.step?.user==='fly')return;
+  Object.assign(B,{noticed:true,dart:1,stay:clock+9,goal:rnd(.85,1.12)});
+  if(Math.random()<.4)B.v=-B.v;
+  sheet('chase');sheet('strut');
+  R.queue=[];releaseDog();
+  R.queue=[{k:'watch',a:'turning',say:draw1(SAY.butterfly),force:true,what:B,max:1.4,user:'fly'},{k:'follow',a:'walking',v:.4,stride:.66,user:'fly'}];
+  const s=R.step;s.wrap=true;delete s.quote;
+  if(s.k!=='play'||s.a==='idle')next();
+}
+function caught(){
+  /* la carrera va hacia el lado con sitio; la lámina trae su propia mariposa delante */
+  let dir=B.x<R.x?-1:1;if(Math.abs(clampX(R.x+dir*C*.8)-R.x)<C*.3)dir=R.x<W/2?1:-1;
+  const to=clampX(R.x+dir*C*.8);
+  if(!has('chase')||!A.chase.img||Math.abs(to-R.x)<C*.15){R.queue=farewell();return}
+  R.queue=[call(()=>{B.on=false;B.gone=true}),
+    go(to,{a:'chase',v:A.chase.speed,stride:A.chase.stride,say:'Mane, papilio!',force:true,user:'fly',
+      end:()=>{B.gone=false;Object.assign(B,{on:true,noticed:true,x:R.x+dir*C*.32,v:dir*C*.3,h:1,goal:1.45,stay:0,dart:.7,next:clock+90})}}),
+    ...farewell()];
+}
+function flyDraw(){
+  fv.style.visibility=B.on?'visible':'hidden';
+  if(!B.on)return;
+  const a=MAN.butterfly,[w,h]=a.cell,box=C*.16,k=C*.13/w,i=Math.floor(B.t*11)%a.frames;
+  fg.clearRect(0,0,box,box);fg.save();fg.translate(box/2,box/2);if(B.v>0)fg.scale(-1,1);
+  fg.drawImage(a.img,i%a.cols*w,Math.floor(i/a.cols)*h,w,h,-w*k/2,-h*k/2,w*k,h*k);fg.restore();
+  fv.style.transform=`translate(${B.x-box/2}px,${B.y-box/2}px)`;
+}
+
+/* ---------- Bucle principal ---------- */
+function update(dt){
+  clock+=dt;
+  dogUpdate(dt);flyUpdate(dt);
+  let s=R.step;s.t+=dt;
+  if(s.k==='go'){
+    const d=Math.min(Math.abs(s.to-R.x),C*s.v*dt);
+    R.x+=d*Math.sign(s.to-R.x);R.dist+=d;
+    if(Math.abs(s.to-R.x)<1)next();
+  }else if(s.k==='hide'){if(s.t>=s.d)next()}
+  else if(s.k==='wait'){if(s.ready()||s.t>12){if(!s.ready()){releaseDog();R.queue=[]}next()}}
+  else if(s.k==='watch'){if(!s.what.on||s.t>s.max)next()}
+  else if(s.k==='follow'){
+    const to=clampX(B.x),d=to-R.x;
+    if(!B.on){R.queue=farewell();next()}
+    else if(s.t>5.5||(s.t>1.2&&Math.abs(B.x-R.x)<C*.3)){caught();next()}
+    else if(Math.abs(d)>C*.06){R.dir=d<0?-1:1;const m=Math.min(Math.abs(d),C*s.v*dt);R.x+=m*R.dir;R.dist+=m;s.moving=true}
+    else s.moving=false;
+  }
+  else if(s.k==='play'){
+    const m=A[s.a];
+    s.ft+=dt;
+    let [i,d]=s.seq[s.n];
+    if(s.quote&&i===m.show&&s.out)d=1+s.quote[0].length/13+4;
+    if(s.ft>=d*(s.slow||1)){
+      s.ft-=d*(s.slow||1);
+      if(++s.n>=s.seq.length&&!refill(s))R.pending?flee():next();
+    }
+  }
+  s=R.step;
+  if(s.begin){s.begin();delete s.begin}
+  if(R.pending&&s.k!=='play')flee(),s=R.step;
+  if(s.k==='go'){
+    const seq=A[s.a].intro,p=R.dist/(C*s.stride/seq.length),n=Math.floor(p),f=p-n;
+    const i=seq[n%seq.length][0],j=seq[(n+1)%seq.length][0];
+    const mid=f>.12&&f<.88&&between(s.a,i,j);
+    if(mid){const m=mid.reduce((x,y)=>Math.abs(y.t-f)<Math.abs(x.t-f)?y:x);R.cur={a:s.a,i,flip:R.dir<0};R.tw=[{...m,flip:R.dir<0,hold:true}]}
+    else{R.tw=[];const k=f>=.88?j:i,flip=R.dir<0;if(R.cur?.a!==s.a)show(s.a,k,flip,.2);else R.cur={a:s.a,i:k,flip}}
+  }else if(s.k==='play'){
+    const [i,d]=s.seq[s.n];
+    show(s.a,i,!!s.flip,d);
+    if(s.quote&&i===A[s.a].show&&s.out){s.qt=(s.qt||0)+dt;typing(s.quote,s.qt);until=clock+.8}
+  }else if(s.k==='follow'){
+    if(s.moving){const seq=A.walking.intro;R.tw=[];R.cur={a:'walking',i:seq[Math.floor(R.dist/(C*s.stride/seq.length))%seq.length][0],flip:R.dir<0}}
+    else show('turning',B.x<R.x?4:2,false,.3);
+  }else if(s.k==='watch'){
+    const dx=s.what.x-R.x;show('turning',Math.abs(dx)<C*.22?3:dx>0?(dx>C*.7?1:2):(dx<-C*.7?5:4),false,.45);
+  }else if(s.k==='wait')show('idle',0,false);
+  R.pop=Math.min(1,R.pop+dt/.22);
+  if(R.tw.length&&!R.tw[0].hold){R.tt+=dt;if(R.tt>=R.td)R.tw=[]}
+}
+function put(f){
+  const e=A[f.a],a=f.tween?e.tween:e;if(!a?.img)return;
+  const k=C/e.ref,[w,h]=a.cell,[ax,ay]=a.anchor;
+  g.save();if(f.flip)g.scale(-1,1);
+  g.drawImage(a.img,f.i%a.cols*w,Math.floor(f.i/a.cols)*h,w,h,-ax*k,-ay*k,w*k,h*k);
+  g.restore();
+}
+function render(){
+  const s=R.step,hide=s.k==='hide';
+  g.setTransform(K,0,0,K,0,0);g.clearRect(0,0,CW,CH);
+  if(!hide&&R.cur){
+    /* movimiento secundario: respiración, balanceo, vaivén del paso y rebote al cambiar de pose */
+    const still=!calm&&s.k!=='go';
+    const breathe=still?Math.sin(clock*1.7)*.005:0,sway=still?Math.sin(clock*.55)*.006+Math.sin(clock*.23)*.003:0;
+    const squash=Math.sin(R.pop*Math.PI)*(1-R.pop*.5)*.022;
+    const hop=s.hop&&!calm?-Math.sin(Math.min(1,s.t/.45)*Math.PI)*C*.09:0;
+    const bob=s.k==='go'&&!calm&&s.a!=='hoop'?-Math.abs(Math.sin(R.dist/(C*s.stride)*Math.PI*2))*C*(s.a==='running'?.016:.008):0;
+    g.translate(CW/2,floor+hop+bob);g.rotate(sway);g.scale(1+squash*.6,1+breathe-squash);
+    const f=R.tw.length?R.tw.reduce((x,y)=>{const p=y.hold?y.t:R.tt/R.td;return Math.abs(y.t-p)<Math.abs(x.t-p)?y:x}):R.cur;
+    put(f);
+  }
+  cv.style.visibility=hide?'hidden':'visible';
+  const snap=v=>Math.round(v*K)/K;
+  cv.style.transform=`translate(${snap(R.x-CW/2)}px,${snap(ground-floor)}px)`;
+  const bw=bub.offsetWidth,bh=bub.offsetHeight;
+  bub.style.transform=`translate(${Math.max(10,Math.min(W-bw-10,R.x-bw/2))}px,${Math.max(60,ground-C*1.04-bh-4)}px)`;
+  bub.classList.toggle('on',clock<until&&!hide&&inside(R.x));
+  for(const b of buttons)b.classList.toggle('busy',R.request?.cat===b.dataset.cat||s.user===b.dataset.cat);
+  dogDraw();flyDraw();
+}
+/* zonas generosas para el dedo: mariposa, perro y después ROMAN; el fondo no hace nada */
+function hitDog(x,y){
+  if(!D.on||D.hide||D.busy||!inside(D.x))return false;
+  const w=Math.max(40,C*MAN.dog.height*.75),h=Math.max(64,C*MAN.dog.height+22);
+  return Math.abs(x-D.x)<w&&y>ground-h&&y<ground+20;
+}
+const hitFly=(x,y)=>B.on&&Math.hypot(x-B.x,y-B.y)<Math.max(42,C*.15);
+function tapDog(){
+  if(R.step?.scared||R.request||!has('pet'))return;
+  /* el perro se para a esperarle */
+  D.plan=[{a:'alert',d:8},{to:off(D.x<R.x?-1:1),leave:true}];D.t=0;
+  asking=null;request('dog');
+}
+function hitRoman(x,y){
+  if(cv.style.visibility==='hidden')return false;
+  const r=cv.getBoundingClientRect(),q=cv.width/r.width,n=Math.round(cv.width*.08);
+  if(x<r.left||x>r.right||y<r.top||y>r.bottom)return false;
+  try{
+    const d=g.getImageData((x-r.left)*q-n/2,(y-r.top)*q-n/2,n,n).data;
+    for(let i=3;i<d.length;i+=4)if(d[i]>40)return true;
+    return false;
+  }catch{return true}
+}
+addEventListener('pointerdown',e=>{
+  if(e.target.closest('nav')||!R.step)return;
+  const x=e.clientX,y=e.clientY;
+  if(hitFly(x,y))tapButterfly();
+  else if(hitDog(x,y))tapDog();
+  else if(hitRoman(x,y))scare();
+});
+cv.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();scare()}});
+let last=0,frozen=false;
+function tick(now){if(!frozen){update(Math.min(.05,(now-last)/1000||0));render()}last=now;requestAnimationFrame(tick)}
+const ready=load().then(()=>{R.queue=enter(-1);next();update(0);requestAnimationFrame(tick)});
+/* para pruebas desde la consola: ROMAN.play('dance'), ROMAN.advance(60) */
+window.ROMAN={R,D,B,ready,request,scare,spawnDog,spawnButterfly,tapDog,tapButterfly,
+  get A(){return A},
+  keepAll:()=>{CACHE=999;return Promise.all(Object.keys(A).map(sheet))},
+  play:async n=>{await sheet(n);R.request={cat:'test',name:n};wrapUp()},
+  freeze:v=>{frozen=v},
+  advance(sec,dt=.05){for(let t=0;t<sec;t+=dt)update(dt);render()}};
+</script>
+</body>
+</html>
