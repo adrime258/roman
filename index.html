@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ROMAN</title>
+<meta name="claude:search" content="ROMAN is a virtual pet, Tamagotchi style: a small cartoon Roman in a toga who lives on a pastel screen. He walks, thinks, writes Latin quotations, stretches and speaks Latin on his own. Tap him and he gets scared and runs away.">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#3f4a55;--sage:#6f8b6c;--g:76%}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:linear-gradient(#d6e3ea 0,#e4ecee calc(var(--g) - 24%),#e3ebe2 calc(var(--g) - 11%),#d0ddc9 var(--g),#b9ccb1 100%) fixed,#d6e3ea;color:var(--ink);font-family:"Cormorant Garamond",Georgia,serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+header{position:fixed;top:calc(env(safe-area-inset-top,0px) + 18px);left:calc(env(safe-area-inset-left,0px) + 20px);display:flex;align-items:center;gap:5px;font:400 17px/1 Marcellus,Georgia,serif;letter-spacing:.24em;pointer-events:none}
+header svg{width:17px;height:17px;margin-top:-6px;fill:var(--sage)}
+#c{position:fixed;left:0;top:0;width:var(--s);height:var(--s);will-change:transform;touch-action:manipulation;outline:none}
+#c:focus-visible{outline:2px dashed var(--sage);border-radius:40%}
+#b{position:fixed;left:0;top:0;max-width:min(250px,76vw);width:max-content;box-sizing:border-box;padding:6px 14px;background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:18px;font-style:italic;font-weight:600;font-size:17px;line-height:1.25;text-align:center;opacity:0;transition:opacity .6s;pointer-events:none}
+#b.on{opacity:1}
+#b small{display:block;margin-top:3px;font-size:13px;font-weight:500;color:var(--sage)}
+</style>
+</head>
+<body>
+<header aria-label="ROMAN">ROMAN
+<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 18Q8 12 13 5" fill="none" stroke="#6f8b6c" stroke-width="1.2" stroke-linecap="round"/><path d="M13 5Q13 1 18 1Q18 6 13 5M9 11Q4 10 4 5Q9 6 9 11M9 11Q11 8 16 9Q13 14 9 11"/></svg>
+</header>
+<canvas id="c" width="400" height="400" tabindex="0" role="button" aria-label="El romano. Tócalo"></canvas>
+<div id="b" aria-live="polite"></div>
+<script>
+'use strict';
+/* ---------- Recursos ---------- */
+const atlas=new Image();atlas.src='roman.webp';
+const F={idle:0,wave:1,think:2,write:3,stretch:4,scare:5,explain:6,chest:7,
+  walk:[8,9,10,11,12,13,14,15],run:[16,17,18,19,20,21],back:22,back34:23,side:24,blink:25};
+
+/* ---------- Utilidades ---------- */
+const rnd=(a,b)=>a+Math.random()*(b-a), pick=v=>v[Math.floor(Math.random()*v.length)];
+const bags=new Map();
+/* sin repetir hasta agotar la lista */
+function draw1(list){let b=bags.get(list);if(!b||!b.length)bags.set(list,b=[...list].sort(()=>Math.random()-.5));return b.pop()}
+
+/* ---------- Latín ---------- */
+const SAY={
+  hello:['Salve!','Ave!','Quid agis?','Heus!','Bonum diem!'],
+  think:['Hmm…','Quid sibi vult?','Cogito…','Ubi est stilus meus?','Ablativus an dativus?'],
+  talk:['Ita vero!','Minime!','Alea iacta est.','Veni, vidi, vici.','Festina lente.','Audi, quaeso!'],
+  stretch:['Oh, me fessum!','Mens sana in corpore sano.','Euge!'],
+  look:['Quid est hoc?','Ecce!','Caelum serenum est.'],
+  walk:['Carpe diem.','O tempora, o mores!','Ad forum!'],
+  scare:['Eheu!','Di immortales!','Me miserum!','Apage!'],
+  back:['Tutumne est?','Iam redeo.','Nemo adest?']
+};
+const QUOTES=[
+  ['Gallia est omnis divisa in partes tres.','César, Guerra de las Galias I, 1'],
+  ['O tempora, o mores!','Cicerón, Catilinarias I, 2'],
+  ['Odi et amo.','Catulo, 85'],
+  ['Omnia vincit Amor.','Virgilio, Bucólicas X, 69'],
+  ['Arma virumque cano.','Virgilio, Eneida I, 1'],
+  ['Carpe diem, quam minimum credula postero.','Horacio, Odas I, 11'],
+  ['Omnia mutantur, nihil interit.','Ovidio, Metamorfosis XV, 165'],
+  ['Vivamus, mea Lesbia, atque amemus.','Catulo, 5']
+];
+
+/* ---------- Escenario ---------- */
+const cv=document.getElementById('c'),g=cv.getContext('2d'),bub=document.getElementById('b');
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W,H,S,ground;
+function resize(){
+  W=innerWidth;H=innerHeight;S=Math.min(H*.47,W*.66,370);
+  ground=Math.round(H*.76);
+  const k=Math.min(devicePixelRatio||1,3);cv.width=cv.height=Math.round(S*k);
+  document.documentElement.style.setProperty('--s',S+'px');
+  document.documentElement.style.setProperty('--g',ground+'px');
+}
+addEventListener('resize',resize);resize();
+
+/* ---------- Estado ---------- */
+const R={x:-S,dir:1,frame:0,prev:0,mix:1,dist:0,t:0,step:null,queue:[]};
+const off=side=>side<0?-S*.6:W+S*.6;
+
+/* Un paso: {f: fotograma o ciclo, d: segundos, to: destino x, v: velocidad, say, quote, hop, hide} */
+const pose=(f,d,extra)=>({f,d,...extra});
+const walk=(to,v=.3)=>({f:F.walk,to,v,stride:.68});
+const run=(to,v=1.7)=>({f:F.run,to,v,stride:1.05});
+const maybe=(list,p=.5)=>Math.random()<p?draw1(list):null;
+const front=()=>pose(F.idle,rnd(.35,.7));
+const spot=()=>Math.random()<.7?W*rnd(.38,.62):W*rnd(.18,.82);
+
+/* ---------- Comportamientos: añade aquí los nuevos ---------- */
+const ACTIONS={
+  rest:   {w:3,steps:()=>[pose(F.idle,rnd(3,7))]},
+  stroll: {w:4,steps:()=>[walk(spot(),pick([.24,.32,.32,.5])),front()]},
+  think:  {w:2,steps:()=>[front(),pose(F.think,rnd(4,6),{say:draw1(SAY.think)}),front()]},
+  write:  {w:2,steps:()=>[front(),pose(F.write,10,{quote:draw1(QUOTES)}),front()]},
+  stretch:{w:1.5,steps:()=>[front(),pose(F.stretch,2.6,{say:maybe(SAY.stretch,.7)}),front()]},
+  greet:  {w:1.5,steps:()=>[front(),pose(F.wave,2.6,{say:draw1(SAY.hello),sway:1}),front()]},
+  orate:  {w:1.5,steps:()=>{const s=draw1(SAY.talk);return[front(),pose(F.explain,1.4,{say:s}),pose(F.chest,1.8,{say:s}),pose(F.explain,1,{say:s}),front()]}},
+  observe:{w:1.5,steps:()=>[pose(F.side,.45),pose(F.back34,.45),pose(F.back,rnd(3,5),{say:maybe(SAY.look)}),pose(F.back34,.4),pose(F.side,.4),front()]},
+  leave:  {w:1.3,steps:()=>{const side=pick([-1,1]);
+            return[Math.random()<.25?run(off(side),1.1):walk(off(side),pick([.3,.55])),pose(F.idle,rnd(4,10),{hide:1}),...enter()]}},
+  cross:  {w:.7,steps:()=>{const side=R.x<W/2?1:-1;
+            return[walk(off(side),.6),pose(F.idle,rnd(2,5),{hide:1}),run(off(-side),1),pose(F.idle,3,{hide:1}),...enter()]}}
+};
+function enter(side=pick([-1,1])){
+  return[{f:F.idle,d:0,place:off(side),hide:1},walk(spot()),front(),pose(F.wave,2,{say:maybe(SAY.hello,.6)}),front()];
+}
+let lastAction='';
+function choose(){
+  const list=Object.entries(ACTIONS).filter(([k])=>k!==lastAction);
+  let n=Math.random()*list.reduce((s,[,a])=>s+a.w,0);
+  for(const [k,a] of list){if((n-=a.w)<=0){lastAction=k;return a.steps()}}
+  return ACTIONS.rest.steps();
+}
+
+/* ---------- Motor ---------- */
+function setFrame(f){if(f!==R.frame){R.prev=R.frame;R.frame=f;R.mix=0}}
+function next(){
+  if(!R.queue.length)R.queue=choose();
+  const s=R.step=R.queue.shift();R.t=0;R.dist=0;
+  if(s.place!==undefined){R.x=s.place;return next()}
+  if(s.to!==undefined){
+    const dir=s.to<R.x?-1:1;
+    if(dir!==R.dir&&!s.turned&&R.x>0&&R.x<W){ /* gira pasando por la vista de frente */
+      R.queue.unshift({...s,turned:1});R.step=pose(F.idle,.28,{turn:dir});
+    }else R.dir=dir;
+  }
+  bubble(R.step);
+  const f=R.step.f;setFrame(Array.isArray(f)?f[0]:f);
+}
+let shown='',until=0,lastSaid=-20,clock=0;
+function bubble(s){
+  if(s.quote){bub.textContent='…';shown=null;until=clock+s.d;return}
+  if(!s.say){if(s.to!==undefined&&s.scared)until=Math.min(until,clock+.6);return}
+  if(s.say===shown&&clock<until)return;
+  if(s.scared||s.hop||clock-lastSaid>9){bub.textContent=shown=s.say;until=lastSaid=clock+3}
+}
+function typing(q){
+  const n=Math.max(0,Math.floor((R.t-1)*13)),done=n>=q[0].length,key=done?'fin':q[0].slice(0,n);
+  if(key===shown)return;
+  shown=key;bub.textContent=done?q[0]:(key||'…');
+  if(done){const c=document.createElement('small');c.textContent=q[1];bub.append(c)}
+}
+
+function scare(){
+  const s=R.step;
+  if(!s||s.hide||s.scared||R.x<-S*.2||R.x>W+S*.2)return;
+  const side=R.x<W/2?-1:1;
+  R.dir=R.x<W/2?1:-1; /* primero mira hacia el susto */
+  R.queue=[
+    pose(F.scare,.85,{say:draw1(SAY.scare),hop:1,scared:1}),
+    {...run(off(side),1.9),scared:1,turned:1},
+    pose(F.idle,rnd(5,9),{hide:1}),
+    {f:F.idle,d:0,place:off(side),hide:1},
+    walk(side<0?W*.22:W*.78,.18),
+    pose(F.think,3,{say:draw1(SAY.back)}),
+    front()
+  ];
+  lastAction='';next();
+  navigator.vibrate?.(40);
+}
+
+/* ---------- Toque: solo si se pulsa sobre el dibujo ---------- */
+cv.addEventListener('pointerdown',e=>{
+  const r=cv.getBoundingClientRect(),q=cv.width/r.width,n=Math.round(cv.width*.08),x=(e.clientX-r.left)*q,y=(e.clientY-r.top)*q;
+  try{
+    const d=g.getImageData(x-n/2,y-n/2,n,n).data;
+    for(let i=3;i<d.length;i+=4)if(d[i]>40)return scare();
+  }catch{scare()}
+});
+cv.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();scare()}});
+
+/* ---------- Dibujo ---------- */
+const put=(i,a)=>{g.globalAlpha=a;g.drawImage(atlas,i%6*400,Math.floor(i/6)*400,400,400,-200,-395,400,400)};
+let last=0,blinkAt=3;
+function tick(now){
+  const dt=Math.min(.05,(now-last)/1000||0);last=now;clock+=dt;R.t+=dt;
+  let s=R.step;
+  if(s.to!==undefined){
+    const d=Math.min(Math.abs(s.to-R.x),S*.9*s.v*dt);
+    R.x+=d*Math.sign(s.to-R.x);R.dist+=d;
+    const len=S*.9*s.stride/s.f.length;
+    setFrame(s.f[Math.floor(R.dist/len)%s.f.length]);
+    if(Math.abs(s.to-R.x)<1)next();
+  }else if(R.t>=s.d)next();
+  s=R.step;
+  if(s.quote)typing(s.quote);
+
+  /* parpadeo */
+  if(R.frame===F.idle||R.frame===F.blink){
+    if(clock>blinkAt){R.frame=F.blink;R.mix=1}
+    if(clock>blinkAt+.13){R.frame=F.idle;blinkAt=clock+rnd(2,5)}
+  }
+  const moving=s.to!==undefined;
+  R.mix=Math.min(1,R.mix+dt*(moving?22:7));
+
+  /* gesto corporal: rebote al cambiar de pose, respiración, salto y balanceo */
+  let sy=1,rot=0,hop=0;
+  if(!calm){
+    if(!moving){
+      sy+=Math.sin(clock*1.8)*.004;
+      if(R.mix<1&&R.frame!==F.blink)sy-=Math.sin(R.mix*Math.PI)*.022;
+      if(s.sway)rot=Math.sin(R.t*7)*.014;
+      if(s.quote&&R.t>1)rot=Math.sin(R.t*9)*.004;
+    }
+    if(s.hop)hop=-Math.sin(Math.min(1,R.t/.45)*Math.PI)*34;
+  }
+  g.setTransform(cv.width/400,0,0,cv.width/400,0,0);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  g.clearRect(0,0,400,400);
+  if(!s.hide){
+    g.save();g.translate(200,395+hop);g.rotate(rot);g.scale(R.dir*(2-sy),sy);
+    if(R.mix<1){put(R.prev,1-R.mix);g.globalCompositeOperation='lighter';put(R.frame,R.mix)}
+    else put(R.frame,1);
+    g.restore();
+    if(s.hop){g.font='46px Marcellus,serif';g.fillStyle='#a9424a';g.fillText('!',200+R.dir*104,112+hop)}
+  }
+  cv.style.visibility=s.hide?'hidden':'visible';
+  const k=devicePixelRatio||1,snap=v=>Math.round(v*k)/k;
+  cv.style.transform=`translate(${snap(R.x-S/2)}px,${snap(ground-S*395/400)}px)`;
+
+  
+  const bw=bub.offsetWidth,bh=bub.offsetHeight;
+  const bx=Math.max(10,Math.min(W-bw-10,R.x-bw/2));
+  const by=Math.max(60,ground-S*(s.f===F.stretch?1.02:.92)-bh);
+  bub.style.transform=`translate(${bx}px,${by}px)`;
+  bub.classList.toggle('on',clock<until&&!s.hide&&R.x>0&&R.x<W);
+  requestAnimationFrame(tick);
+}
+atlas.onload=()=>{R.queue=enter(-1);next();requestAnimationFrame(tick)};
+</script>
+</body>
+</html>
